@@ -23,3 +23,12 @@ This example pins the [exact commit checked by GitHub CI](https://github.com/mir
 - Reports include installed path names and metadata. Review access before generating a summary from a private wheel in a public workflow.
 
 If you try it, [open an issue](https://github.com/miriyaladhanwinn/wheelwitness/issues/new) with the type of artifact change it surfaced or one warning you found distracting. Share private artifact details only if you are authorized to do so. Do not attach private wheels.
+
+## Native report-only mode (unreleased)
+
+On a commit containing native report-only support, remove `continue-on-error` and add
+`report-only: "true"` under `with:`. The action step stays green for policy findings,
+but the summary still shows what would block a release and the action's `exit-code`
+output remains `1`. Invalid inputs still fail with code `2` and setup failures
+still fail normally. Set `report-only: "false"` or remove it to enforce the policy.
+The v0.1.2 pin above does not support this input.

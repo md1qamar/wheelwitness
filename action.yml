@@ -19,6 +19,10 @@ inputs:
     description: Whether warnings also fail the gate; true or false.
     required: false
     default: "false"
+  report-only:
+    description: Report policy failures without failing the step; invalid input still fails.
+    required: false
+    default: "false"
 outputs:
   exit-code:
     description: "0 = pass, 1 = policy failure, 2 = invalid input."
@@ -40,5 +44,6 @@ runs:
         WW_CANDIDATE: ${{ inputs.candidate }}
         WW_PYTHON_TARGETS: ${{ inputs.python-targets }}
         WW_WAIVERS: ${{ inputs.waivers }}
+        WW_REPORT_ONLY: ${{ inputs.report-only }}
         WW_STRICT: ${{ inputs.strict }}
       run: python "$GITHUB_ACTION_PATH/ci/run_action.py"

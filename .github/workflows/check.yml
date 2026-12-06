@@ -45,3 +45,30 @@ jobs:
         run: |
           test "$GATE_EXIT" = 1
           test "$GATE_RESULT" = failure
+
+      - id: pilot
+        uses: ./
+        with:
+          baseline: .test-wheels/demo-1.0-py3-none-any.whl
+          candidate: .test-wheels/demo-1.1-py3-none-any.whl
+          python-targets: "3.10 3.11"
+          report-only: "true"
+      - id: invalid
+        uses: ./
+        continue-on-error: true
+        with:
+          baseline: .test-wheels/demo-1.0-py3-none-any.whl
+          candidate: .test-wheels/absent-1.1-py3-none-any.whl
+          report-only: "true"
+      - name: Verify report-only exposes findings but never hides invalid input
+        shell: bash
+        env:
+          PILOT_EXIT: ${{ steps.pilot.outputs.exit-code }}
+          PILOT_RESULT: ${{ steps.pilot.outcome }}
+          INVALID_EXIT: ${{ steps.invalid.outputs.exit-code }}
+          INVALID_RESULT: ${{ steps.invalid.outcome }}
+        run: |
+          test "$PILOT_EXIT" = 1
+          test "$PILOT_RESULT" = success
+          test "$INVALID_EXIT" = 2
+          test "$INVALID_RESULT" = failure

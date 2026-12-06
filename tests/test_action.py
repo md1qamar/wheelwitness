@@ -20,16 +20,18 @@ class ActionBridgeTest(unittest.TestCase):
         self.output = self.root / "action output.txt"
         self.summary = self.root / "step summary.md"
 
-    def invoke(self, candidate, expected, strict="false"):
+    def invoke(self, candidate, expected, strict="false", *, report_only="false", comparison_code=None):
         env = {
             **os.environ,
             "WW_BASELINE": str(self.before), "WW_CANDIDATE": str(candidate),
             "WW_PYTHON_TARGETS": "3.10 3.11", "WW_STRICT": strict, "WW_WAIVERS": "",
+            "WW_REPORT_ONLY": report_only,
             "GITHUB_OUTPUT": str(self.output), "GITHUB_STEP_SUMMARY": str(self.summary),
         }
         done = run([sys.executable, str(WRAPPER)], env=env, capture_output=True, text=True, timeout=10)
         self.assertEqual(expected, done.returncode, done.stderr + done.stdout)
-        self.assertEqual(f"exit-code={expected}\n", self.output.read_text(encoding="utf-8"))
+        code = expected if comparison_code is None else comparison_code
+        self.assertEqual(f"exit-code={code}\n", self.output.read_text(encoding="utf-8"))
         return self.summary.read_text(encoding="utf-8")
 
     def test_healthy_wheel_passes_and_writes_summary(self):
@@ -44,3 +46,23 @@ class ActionBridgeTest(unittest.TestCase):
 
     def test_invalid_input_is_distinct_from_policy_failure(self):
         self.assertIn("invalid input", self.invoke(self.root / "missing-1.1-py3-none-any.whl", 2))
+
+    def test_report_only_preserves_failure_in_summary_and_output(self):
+        summary = self.invoke(make_wheel(self.root, "1.1", entries=""), 0,
+                              report_only="true", comparison_code=1)
+        self.assertIn("would block an enforced release", summary)
+        self.assertIn("entry-point-removed", summary)
+
+    def test_report_only_cannot_hide_a_bad_wheel_path(self):
+        summary = self.invoke(self.root / "missing-1.1-py3-none-any.whl", 2, report_only="true")
+        self.assertIn("invalid input", summary)
+        self.assertNotIn("would block", summary)
+
+    def test_report_only_rejects_a_misspelled_boolean(self):
+        self.assertIn("report-only must be true or false",
+                      self.invoke(make_wheel(self.root, "1.1"), 2, report_only="yes"))
+
+    def test_report_only_passes_clean_wheels(self):
+        summary = self.invoke(make_wheel(self.root, "1.1"), 0, report_only="true")
+        self.assertIn("Gate: PASS", summary)
+        self.assertNotIn("would block", summary)

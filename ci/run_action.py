@@ -10,11 +10,15 @@ from wheelwitness.cli import main as wheelwitness
 
 def main() -> int:
     strict = environ.get("WW_STRICT", "false").lower()
+    report_only = environ.get("WW_REPORT_ONLY", "false").lower()
     before, after = environ.get("WW_BASELINE"), environ.get("WW_CANDIDATE")
     output, errors = StringIO(), StringIO()
-    if not before or not after or strict not in {"true", "false"}:
+    if not before or not after:
         rc = 2
-        errors.write("Both wheel paths are required; strict must be true or false.")
+        errors.write("Both wheel paths are required.")
+    elif strict not in {"true", "false"} or report_only not in {"true", "false"}:
+        rc = 2
+        errors.write("strict and report-only must be true or false.")
     else:
         args = ["--format", "markdown"]
         for target in environ.get("WW_PYTHON_TARGETS", "").split():
@@ -30,11 +34,13 @@ def main() -> int:
         detail = " ".join(errors.getvalue().splitlines())
         content = "### WheelWitness: invalid input\n\n" + escape(detail, quote=False)
     with Path(environ["GITHUB_STEP_SUMMARY"]).open("a", encoding="utf-8") as summary:
+        if report_only == "true" and rc == 1:
+            summary.write("> Report-only mode: these policy findings would block an enforced release.\n\n")
         summary.write(content.rstrip() + "\n")
     with Path(environ["GITHUB_OUTPUT"]).open("a", encoding="utf-8") as result:
         result.write(f"exit-code={rc}\n")
     print(f"WheelWitness exit code: {rc}. See the step summary.")
-    return rc
+    return 0 if report_only == "true" and rc == 1 else rc
 
 
 if __name__ == "__main__":

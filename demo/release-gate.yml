@@ -1,0 +1,15 @@
+# Example for a project whose workflow has already prepared old.whl/new.whl with
+# their original filenames, stored in BASELINE_WHEEL and CANDIDATE_WHEEL.
+# Use separate invocations for each published platform/build variant.
+- name: Compare release artifacts
+  shell: bash
+  env:
+    BASELINE_WHEEL: path/to/project-1.0-py3-none-any.whl
+    CANDIDATE_WHEEL: path/to/project-1.1-py3-none-any.whl
+  run: |
+    set +e
+    wheelwitness "$BASELINE_WHEEL" "$CANDIDATE_WHEEL" \
+      --python 3.10 --python 3.11 --python 3.12 --format markdown > wheel-report.md
+    rc=$?
+    cat wheel-report.md >> "$GITHUB_STEP_SUMMARY"
+    exit "$rc"

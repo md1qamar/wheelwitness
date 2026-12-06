@@ -1,2 +1,72 @@
-# wheelwitness
-Offline release gate for Python wheels: catch removed entry points, Python support, and type stubs before publishing.
+# WheelWitness
+
+**Catch release regressions in the Python wheels your users will actually install.** Compare the last published wheel with a candidate wheel in CI. WheelWitness flags dropped Python targets, compatibility tags, CLI or plugin entry points, extras, and typing markers. It never imports, installs, extracts, or runs the compared wheels.
+
+## Why compare wheels?
+
+Source review answers “what changed in Git?” Artifact review answers “what did the build actually ship?” The two are not always the same. An omitted CLI entry point or missing `py.typed` can survive a code review and still disrupt users.
+
+WheelWitness is an offline release gate, not an API-diff browser, dependency resolver, vulnerability scanner, or substitute for installation tests. It takes pre-existing local artifacts so that the exact same inputs can be reviewed and replayed in a restricted CI job. The runtime has one dependency, PyPA's `packaging`, for PEP version, requirement, and wheel-tag parsing.
+
+## Quick start
+
+Use Python 3.10+ and install from a checkout:
+
+```sh
+python -m pip install .
+wheelwitness dist/old.whl dist/new.whl --python 3.10 --python 3.11 --python 3.12 --format markdown
+```
+
+The real filenames must follow wheel filename conventions. With the included reproducible example:
+
+```sh
+python demo/make_wheels.py demo-out
+wheelwitness demo-out/demo-1.0-py3-none-any.whl demo-out/demo-1.1-py3-none-any.whl --python 3.10 --python 3.11
+```
+
+The demo intentionally exits **1**: the candidate drops a Python target, removes the `demo` CLI entry point, drops an extra, and omits the typing marker. A change in required dependencies is reported for review, not guessed to be breaking.
+
+## Release policy
+
+| Finding | Default outcome |
+|---|---|
+| Dropped wheel tag, sampled Python target, entry point, extra, typing marker, or type stub | Fail |
+| Changed Python specifier, entry destination, requirement expression, or removed installed path | Warn |
+| Unchanged or decreasing version | Warn |
+| Invalid wheel, different distribution, or no overlapping wheel tag | Error |
+
+Exit codes: **0** passed policy, **1** unwaived policy findings block release, **2** invalid input or comparison. `--strict` also fails on warnings. Use `--format json` for a versioned schema or `--format markdown` for a human review summary. Reports omit direct dependency URLs and generic file contents. They still include metadata such as installed paths and entry point destinations; review reports before publishing them from private wheels.
+
+The default Python matrix samples 3.8.0 through 3.15.0. Supply explicit `--python MAJOR.MINOR.PATCH` targets for the versions you actually support, especially patch-specific support. Compare wheels from the same distribution and platform variant. Compare **every** release-matrix variant separately if you ship multiple artifacts. Absence of a finding does not prove compatibility, binary ABI stability, or package integrity.
+
+## Intentional breaking changes
+
+Use an exact, dated waiver rather than ignoring a whole category:
+
+```json
+{
+  "waivers": [
+    {
+      "rule": "entry-point-removed",
+      "subject": "console_scripts:demo",
+      "reason": "Replacement documented in the migration guide",
+      "expires": "2027-03-31"
+    }
+  ]
+}
+```
+
+Pass `--waivers path.json`. Waived findings stay visible. Expired waivers do not suppress findings; unused waivers are flagged for cleanup. Supply `--as-of YYYY-MM-DD` when replaying CI reports. Waivers are inclusive through their expiry date.
+
+## Maintainer workflow
+
+1. Record the exact last release artifact (and independently verify its provenance).
+2. Build candidate wheels using your normal pipeline. Compare each platform pair.
+3. Review warnings, fix accidental breakage, and document intentional exceptions.
+4. Run real installation and runtime tests as before.
+
+See [the GitHub Actions example](demo/release-gate.yml), [contributing guide](CONTRIBUTING.md), and [first release notes](CHANGELOG.md). Project code is [MIT-licensed](LICENSE).
+
+## Real release replay
+
+[Reproduce the MLX missing-stubs regression](demo/public-releases.md) using three checksum-verified PyPI wheels. WheelWitness blocks the affected release and permits the repaired release under the default policy. This is a historical replay, not a claim that the MLX project uses WheelWitness.

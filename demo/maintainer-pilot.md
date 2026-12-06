@@ -1,34 +1,39 @@
 # Try WheelWitness on one release
 
-Start with one matching baseline and candidate pair. Run this in a workflow after your normal build and with its permissions set to `contents: read`. The action writes a Markdown summary and returns a failing step for an unwaived compatibility break.
+Run this as a separate, manually triggered CI job for the first trial. It won't change your normal build, smoke tests, or publish workflow. Use read-only permissions (`contents: read`) and give it two existing wheel files: a verified wheel from the last release and a locally built candidate for the same package and platform. Keep their original filenames.
 
 ```yaml
 - name: Check wheel release changes
-  uses: miriyaladhanwinn/wheelwitness@24fff2dbce999c030e0c4d3bcd755066ff478d54 # v0.1.2
-  continue-on-error: true # report-only pilot
+  id: wheel-check
+  uses: miriyaladhanwinn/wheelwitness@56da531c3beba168c76db3ce589331a11db4d4be
   with:
     baseline: dist/example-1.0-py3-none-any.whl
     candidate: dist/example-1.1-py3-none-any.whl
     python-targets: "3.10 3.11 3.12"
+    report-only: "true"
 ```
 
-This example pins the [exact commit checked by GitHub CI](https://github.com/miriyaladhanwinn/wheelwitness/actions/runs/47628858250). Review that commit before using it. Replace the example paths with two original, matching wheel filenames and set your supported Python targets. In regulated or restricted environments, review the action's dependencies too, or use the offline CLI with an independently provisioned Python environment.
+This snippet pins the [exact commit verified on GitHub CI](https://github.com/miriyaladhanwinn/wheelwitness/actions/runs/47697074320). Review it before use. Replace the paths and Python targets for your project. Use a separate pair for each platform variant you want to cover.
 
-**Low-risk rollout:** The example starts in report-only mode for one release. Check the job summary even when the workflow is green. If no comparison report appears, investigate setup or input errors rather than treating the release as checked. Remove `continue-on-error` once your team is ready for unwaived breaks to block releases.
+## Read the result
 
-- Optional `waivers`: path to a JSON file with exact findings and expiry dates.
-- Optional `strict`: set to `true` if you also want warnings to fail.
-- Output `exit-code`: 0 for pass, 1 for policy failure, 2 for invalid input. If the action cannot set up or install, its comparison did not run.
-- The setup step installs WheelWitness itself. It does not install, extract, or execute either wheel being compared. Use runtime smoke tests as well.
-- Reports include installed path names and metadata. Review access before generating a summary from a private wheel in a public workflow.
+| Action output | What it means in report-only mode |
+|---|---|
+| `0` | The wheel pair passed the selected policy. |
+| `1` | The summary contains findings that would block enforcement, but the trial step succeeds. |
+| `2` | The input is invalid. The trial step fails. Fix the paths or wheel pair and rerun. |
+| No output | The comparison did not complete. Check the setup logs before interpreting the result. |
 
-If you try it, [open an issue](https://github.com/miriyaladhanwinn/wheelwitness/issues/new) with the type of artifact change it surfaced or one warning you found distracting. Share private artifact details only if you are authorized to do so. Do not attach private wheels.
+Don't use `continue-on-error` on this step: it would hide setup and input failures too. Check the job summary even when the job is green. Fix unexpected changes; document deliberate ones with exact, expiring `waivers` if appropriate. When your team is ready to enforce the policy, remove `report-only` or set it to `"false"`. Use `strict: "true"` only if you also want warnings to block releases.
 
-## Native report-only mode (unreleased)
+WheelWitness installs its own tooling, not either wheel being compared. It complements, rather than replaces, installed-wheel smoke tests. The summary can include installed paths and package metadata; don't publish a private-wheel report unless authorized.
 
-On a commit containing native report-only support, remove `continue-on-error` and add
-`report-only: "true"` under `with:`. The action step stays green for policy findings,
-but the summary still shows what would block a release and the action's `exit-code`
-output remains `1`. Invalid inputs still fail with code `2` and setup failures
-still fail normally. Set `report-only: "false"` or remove it to enforce the policy.
-The v0.1.2 pin above does not support this input.
+## First trial for Hassette
+
+Use the published pure-Python Hassette wheel as the baseline and the matching wheel from the next candidate build. Run the snippet in a separate manual job alongside, not instead of, Hassette's [installed-wheel smoke test](https://github.com/NodeJSmith/hassette/pull/3135). Set `python-targets: "3.11 3.12 3.13 3.14"` if those are still the supported versions for that release.
+
+To check the setup before a candidate exists, use the two checksum-pinned public wheels from the [historical Hassette replay](hassette-replay.md). Expect no default-policy blockers for that historical pair and a review warning for the documented rename. The historical replay was run by WheelWitness, not by Hassette; it is not evidence of adoption.
+
+## Share the outcome
+
+A link to your trial run, release note, or [feedback issue](https://github.com/miriyaladhanwinn/wheelwitness/issues/new) is enough. Tell us whether you found a useful warning, hit a setup problem, or would keep the check for a second release. Please don't attach private wheels.

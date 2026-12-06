@@ -2,6 +2,14 @@
 
 **Catch release regressions in the Python wheels your users will actually install.** Compare the last published wheel with a candidate wheel in CI. WheelWitness flags dropped Python targets, compatibility tags, CLI or plugin entry points, extras, and typing markers. It never imports, installs, extracts, or runs the compared wheels.
 
+## See it catch a real release regression
+
+A macOS ARM64 wheel for MLX shipped without eight type-stub files even though it still contained `py.typed`. WheelWitness blocked the affected wheel and passed the repaired wheel under the default policy. [Replay the public artifacts with verified checksums](demo/public-releases.md).
+
+- **Try it on your release:** [Run one comparison in report-only mode](demo/maintainer-pilot.md). Keep your usual install tests and enable blocking only after your team reviews the findings.
+- **Verify maintenance:** [Read what changed](CHANGELOG.md), [inspect the cross-platform CI run](https://github.com/miriyaladhanwinn/wheelwitness/actions/runs/47628858250), or [contribute a reproducible wheel pair](CONTRIBUTING.md).
+- **Evidence status:** The MLX and Hassette cases are our own historical replays, not independent adoption. If you use the check on a release, a public workflow, release note, or issue comment is the most useful way to show what happened.
+
 ## Why compare wheels?
 
 Source review answers “what changed in Git?” Artifact review answers “what did the build actually ship?” The two are not always the same. An omitted CLI entry point or missing `py.typed` can survive a code review and still disrupt users.

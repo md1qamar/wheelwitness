@@ -60,6 +60,10 @@ Use an exact, dated waiver rather than ignoring a whole category:
 
 Pass `--waivers path.json`. Waived findings stay visible. Expired waivers do not suppress findings; unused waivers are flagged for cleanup. Supply `--as-of YYYY-MM-DD` when replaying CI reports. Waivers are inclusive through their expiry date.
 
+## GitHub Actions
+
+[Try the reusable check on one release](demo/maintainer-pilot.md). Start in report-only mode and switch on enforcement when the findings match what your team wants to gate.
+
 ## Maintainer workflow
 
 1. Record the exact last release artifact (and independently verify its provenance).

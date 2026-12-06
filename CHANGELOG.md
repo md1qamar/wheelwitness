@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.1.2
+
+- Add a reusable GitHub Actions release check and a one-release pilot guide.
+- Verify pass, fail, and invalid-input outcomes and the rendered action summary.
+
 ## 0.1.1
 
 - Group matching generated JS/CSS filename rotations into one warning per assets directory instead of one warning per file.

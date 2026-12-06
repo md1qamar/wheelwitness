@@ -1,5 +1,6 @@
 name: Test wheel contracts
 on:
+  workflow_dispatch:
   push:
   pull_request:
 permissions:
@@ -20,3 +21,26 @@ jobs:
       - run: python -m pip install .
       - run: python -m unittest discover -s tests -v
       - run: wheelwitness --version
+  composite:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: python demo/make_wheels.py .test-wheels
+      - id: gate
+        uses: ./
+        continue-on-error: true
+        with:
+          baseline: .test-wheels/demo-1.0-py3-none-any.whl
+          candidate: .test-wheels/demo-1.1-py3-none-any.whl
+          python-targets: "3.10 3.11"
+      - name: Verify the known regression blocks release
+        shell: bash
+        env:
+          GATE_EXIT: ${{ steps.gate.outputs.exit-code }}
+          GATE_RESULT: ${{ steps.gate.outcome }}
+        run: |
+          test "$GATE_EXIT" = 1
+          test "$GATE_RESULT" = failure

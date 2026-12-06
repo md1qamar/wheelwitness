@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.1.1
+
+- Group matching generated JS/CSS filename rotations into one warning per assets directory instead of one warning per file.
+- Preserve separate unmatched removals and all hard policy findings. Restore per-path detail with `--show-asset-paths`.
+- Document the before/after replay on original published Hassette wheels.
+
 ## 0.1.0
 
 - Compare wheel tags, sampled Python support, CLI/plugin entries, extras, typing markers and stubs, dependencies, and installed paths.

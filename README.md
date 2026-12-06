@@ -31,13 +31,15 @@ The demo intentionally exits **1**: the candidate drops a Python target, removes
 | Finding | Default outcome |
 |---|---|
 | Dropped wheel tag, sampled Python target, entry point, extra, typing marker, or type stub | Fail |
-| Changed Python specifier, entry destination, requirement expression, or removed installed path | Warn |
+| Changed Python specifier, entry destination, requirement expression, removed installed path, or generated asset filename rotation | Warn |
 | Unchanged or decreasing version | Warn |
 | Invalid wheel, different distribution, or no overlapping wheel tag | Error |
 
 Exit codes: **0** passed policy, **1** unwaived policy findings block release, **2** invalid input or comparison. `--strict` also fails on warnings. Use `--format json` for a versioned schema or `--format markdown` for a human review summary. Reports omit direct dependency URLs and generic file contents. They still include metadata such as installed paths and entry point destinations; review reports before publishing them from private wheels.
 
 The default Python matrix samples 3.8.0 through 3.15.0. Supply explicit `--python MAJOR.MINOR.PATCH` targets for the versions you actually support, especially patch-specific support. Compare wheels from the same distribution and platform variant. Compare **every** release-matrix variant separately if you ship multiple artifacts. Absence of a finding does not prove compatibility, binary ABI stability, or package integrity.
+
+Matched JS/CSS filename changes under an `assets/` directory are grouped into one warning per directory only when the logical name and extension match one-to-one. Unmatched or ambiguous removals remain separate. This does not check the files' contents or validate that links still work. Use `--show-asset-paths` to see every removed filename. `--strict` still treats the grouped warning as a warning.
 
 ## Intentional breaking changes
 
@@ -70,3 +72,5 @@ See [the GitHub Actions example](demo/release-gate.yml), [contributing guide](CO
 ## Real release replay
 
 [Reproduce the MLX missing-stubs regression](demo/public-releases.md) using three checksum-verified PyPI wheels. WheelWitness blocks the affected release and permits the repaired release under the default policy. This is a historical replay, not a claim that the MLX project uses WheelWitness.
+
+[See the Hassette release replay](demo/hassette-replay.md) for a documented intentional rename and a concrete example of why report noise matters.

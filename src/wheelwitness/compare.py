@@ -2,6 +2,8 @@
 from __future__ import annotations
 
 import json
+import re
+from collections import Counter
 from dataclasses import dataclass, replace
 from datetime import date
 from pathlib import Path
@@ -16,7 +18,7 @@ RULES = frozenset({
     "wheel-tag-removed", "python-target-dropped", "python-spec-changed",
     "entry-point-removed", "entry-point-changed", "extra-removed",
     "typing-marker-removed", "typing-stub-removed", "installed-path-removed", "requirement-added",
-    "requirement-removed", "version-not-increased", "waiver-unused", "waiver-expired",
+    "generated-assets-rehashed", "requirement-removed", "version-not-increased", "waiver-unused", "waiver-expired",
 })
 
 
@@ -36,7 +38,36 @@ def _requirement_subject(requirement: str) -> str:
     return f"{name} @ <direct URL omitted>" if separator else requirement
 
 
-def compare(before: Wheel, after: Wheel, targets: tuple[str, ...] = DEFAULT_PYTHON) -> list[Finding]:
+_ASSET_NAME = re.compile(r"(?P<stem>.+)-[A-Za-z0-9_-]{8}(?P<suffix>\.js|\.css)")
+
+
+def _asset_names(paths: frozenset[str]) -> dict[tuple[str, str, str], list[str]]:
+    """Index hashed JS/CSS under assets/ by directory, logical name, and extension."""
+    result: dict[tuple[str, str, str], list[str]] = {}
+    for path in paths:
+        directory, _, name = path.rpartition("/")
+        if directory.rsplit("/", 1)[-1] != "assets":
+            continue
+        match = _ASSET_NAME.fullmatch(name)
+        if match:
+            result.setdefault((directory, match["stem"], match["suffix"]), []).append(path)
+    return result
+
+
+def _asset_rotations(before: frozenset[str], after: frozenset[str]) -> tuple[set[str], Counter[str]]:
+    older, newer = _asset_names(before), _asset_names(after)
+    replacements: set[str] = set()
+    counts: Counter[str] = Counter()
+    for key in older.keys() & newer.keys():
+        old_paths, new_paths = older[key], newer[key]
+        if len(old_paths) == len(new_paths) == 1 and old_paths[0] != new_paths[0]:
+            replacements.add(old_paths[0])
+            counts[key[0]] += 1
+    return replacements, counts
+
+
+def compare(before: Wheel, after: Wheel, targets: tuple[str, ...] = DEFAULT_PYTHON, *,
+            group_assets: bool = True) -> list[Finding]:
     if before.name != after.name:
         raise WheelError("cannot compare different distribution names")
     if not before.tags & after.tags:
@@ -67,7 +98,14 @@ def compare(before: Wheel, after: Wheel, targets: tuple[str, ...] = DEFAULT_PYTH
         add("fail", "extra-removed", extra, "optional dependency group is absent")
     for path in before.typing_markers - after.typing_markers:
         add("fail", "typing-marker-removed", path, "installed typing marker is absent")
-    for path in before.installed_paths - after.installed_paths - before.typing_markers:
+    rotated: set[str] = set()
+    if group_assets:
+        rotated, counts = _asset_rotations(before.installed_paths, after.installed_paths)
+        for directory, count in counts.items():
+            add("warn", "generated-assets-rehashed", directory,
+                f"{count} JS/CSS asset filename(s) changed hash with a matching logical name; "
+                "not a content check; use --show-asset-paths to inspect individual removals")
+    for path in before.installed_paths - after.installed_paths - before.typing_markers - rotated:
         if path.endswith(".pyi"):
             add("fail", "typing-stub-removed", path, "installed type stub is absent; type checkers may lose this interface")
         else:

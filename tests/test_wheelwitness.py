@@ -73,6 +73,41 @@ class WheelWitnessTest(unittest.TestCase):
         ))
         self.assertEqual([], results)
 
+    def test_only_matched_generated_assets_are_grouped(self):
+        old_js = "demo/ui/assets/main-OLDHASH1.js"
+        old_css = "demo/ui/assets/theme-OLDHASH2.css"
+        missing = "demo/ui/assets/widget-OLDHASH3.js"
+        outside = "demo/main-OLDHASH1.js"
+        before, after = self.pair(
+            {"files": dict.fromkeys((old_js, old_css, missing, outside), "")},
+            {"files": dict.fromkeys(("demo/ui/assets/main-NEWHASH1.js",
+                                     "demo/ui/assets/theme-NEWHASH2.css",
+                                     "demo/ui/assets/widget-NEWHASH3.css",
+                                     "demo/main-NEWHASH1.js"), "")},
+        )
+        findings = compare(before, after)
+        grouped = [f for f in findings if f.rule == "generated-assets-rehashed"]
+        self.assertEqual(1, len(grouped))
+        self.assertEqual(("warn", "demo/ui/assets"), (grouped[0].severity, grouped[0].subject))
+        self.assertIn("2 JS/CSS", grouped[0].detail)
+        self.assertEqual({missing, outside}, {f.subject for f in findings if f.rule == "installed-path-removed"})
+        self.assertEqual({old_js, old_css, missing, outside},
+                         {f.subject for f in compare(before, after, group_assets=False)})
+
+    def test_ambiguous_generations_are_not_grouped(self):
+        old = "demo/assets/app-OLDHASH1.js"
+        retained = "demo/assets/app-OLDHASH2.js"
+        after = "demo/assets/app-NEWHASH1.js"
+        results = compare(*self.pair(
+            {"files": {old: "", retained: ""}},
+            {"files": {retained: "", after: ""}},
+        ))
+        self.assertEqual([("installed-path-removed", old)], [(f.rule, f.subject) for f in results])
+
+    def test_identical_hashed_filename_is_not_reported(self):
+        path = "demo/assets/app-BUILD001.css"
+        self.assertEqual([], compare(*self.pair({"files": {path: ""}}, {"files": {path: ""}})))
+
     def test_wheel_variant_mismatch(self):
         with self.assertRaisesRegex(WheelError, "tags do not overlap"):
             compare(*self.pair(second={"tags": "cp311-cp311-manylinux_2_17_x86_64"}))

@@ -63,12 +63,14 @@ def main(argv: list[str] | None = None) -> int:
     arg.add_argument("--as-of", type=date.fromisoformat, help="evaluate waiver expiry on this date; default: current UTC")
     arg.add_argument("--format", choices=("text", "json", "markdown"), default="text")
     arg.add_argument("--strict", action="store_true", help="fail on unauthorised warnings as well as hard breaks")
+    arg.add_argument("--show-asset-paths", action="store_true",
+                     help="show individual removed asset paths instead of grouping matched filename rotations")
     opts = arg.parse_args(argv)
     try:
         targets = tuple(dict.fromkeys(parse_python(t) for t in opts.python)) if opts.python else DEFAULT_PYTHON
         baseline = read_wheel(opts.baseline)
         candidate = read_wheel(opts.candidate)
-        findings = compare(baseline, candidate, targets)
+        findings = compare(baseline, candidate, targets, group_assets=not opts.show_asset_paths)
         if opts.waivers:
             findings = apply_waivers(findings, load_waivers(opts.waivers), opts.as_of or datetime.now(timezone.utc).date())
         fail = any(not item.waiver and (opts.strict or item.severity == "fail") for item in findings)

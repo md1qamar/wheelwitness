@@ -4,16 +4,17 @@ Start with one matching baseline and candidate pair. Run this in a workflow afte
 
 ```yaml
 - name: Check wheel release changes
-  uses: miriyaladhanwinn/wheelwitness@<reviewed-full-commit-sha>
+  uses: miriyaladhanwinn/wheelwitness@24fff2dbce999c030e0c4d3bcd755066ff478d54 # v0.1.2
+  continue-on-error: true # report-only pilot
   with:
     baseline: dist/example-1.0-py3-none-any.whl
     candidate: dist/example-1.1-py3-none-any.whl
     python-targets: "3.10 3.11 3.12"
 ```
 
-Replace the placeholder with the full SHA of a reviewed commit from [the release history](https://github.com/miriyaladhanwinn/wheelwitness/commits/main/). Use two original, matching wheel filenames. In regulated or restricted environments, review the action's dependencies too, or use the offline CLI with an independently provisioned Python environment.
+This example pins the [exact commit checked by GitHub CI](https://github.com/miriyaladhanwinn/wheelwitness/actions/runs/47628858250). Review that commit before using it. Replace the example paths with two original, matching wheel filenames and set your supported Python targets. In regulated or restricted environments, review the action's dependencies too, or use the offline CLI with an independently provisioned Python environment.
 
-**Low-risk rollout:** Set `continue-on-error: true` on the step for one release. Review the step summary with the same people who review release notes. Remove that setting if the report is useful and you want unwaived breaks to block releases.
+**Low-risk rollout:** The example starts in report-only mode for one release. Check the job summary even when the workflow is green. If no comparison report appears, investigate setup or input errors rather than treating the release as checked. Remove `continue-on-error` once your team is ready for unwaived breaks to block releases.
 
 - Optional `waivers`: path to a JSON file with exact findings and expiry dates.
 - Optional `strict`: set to `true` if you also want warnings to fail.

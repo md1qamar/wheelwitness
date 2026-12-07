@@ -1,5 +1,6 @@
 # WheelWitness
 [![CI](https://github.com/miriyaladhanwinn/wheelwitness/actions/workflows/check.yml/badge.svg)](https://github.com/miriyaladhanwinn/wheelwitness/actions/workflows/check.yml) [![Python](https://img.shields.io/badge/python-3.10%2B-blue.svg)](https://www.python.org/downloads/) [![License: MIT](https://img.shields.io/badge/license-MIT-green.svg)](LICENSE)
+![WheelWitness demo: catching a release regression](demo/demo.gif)
 
 **Catch release regressions in the Python wheels your users will actually install.** Compare the last published wheel with a candidate wheel in CI. WheelWitness flags dropped Python targets, compatibility tags, CLI or plugin entry points, extras, and typing markers. It never imports, installs, extracts, or runs the compared wheels.
 

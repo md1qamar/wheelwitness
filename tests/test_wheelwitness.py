@@ -283,3 +283,21 @@ class WheelWitnessTest(unittest.TestCase):
         output = _output(report, "markdown")
         self.assertIn("x&#124;y&#92;u000a&lt;tag&gt;", output)
         self.assertNotIn("<tag>", output)
+
+    def test_quiet_flag_pass_fail_and_invalid_input(self):
+        before = self.make("1.0")
+        warn_only = self.make("1.1", requirements=("packaging>=24",))
+        passed = self.cli(before, warn_only, "--quiet")
+        self.assertEqual(0, passed.returncode)
+        self.assertEqual(1, len(passed.stdout.strip().splitlines()))
+        self.assertIn("PASS", passed.stdout)
+        self.assertNotIn("requirement-added", passed.stdout)
+
+        failed = self.cli(before, self.make("1.1", entries=""), "--quiet")
+        self.assertEqual(1, failed.returncode)
+        self.assertIn("FAIL", failed.stdout)
+        self.assertIn("entry-point-removed", failed.stdout)
+
+        invalid = self.cli(before, self.root / "missing-1.1-py3-none-any.whl", "--format", "text", "--quiet")
+        self.assertEqual(2, invalid.returncode)
+        self.assertEqual(1, len(invalid.stderr.strip().splitlines()))

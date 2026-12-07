@@ -67,6 +67,8 @@ def main(argv: list[str] | None = None) -> int:
                      help="show individual removed asset paths instead of grouping matched filename rotations")
     arg.add_argument("--require-path", action="append", default=[],
                      help="require an exact installed file path in the candidate; repeatable")
+    arg.add_argument("--quiet", action="store_true",
+                     help="print only a one-line pass summary, or blocking findings plus summary on failure")
     opts = arg.parse_args(argv)
     try:
         targets = tuple(dict.fromkeys(parse_python(t) for t in opts.python)) if opts.python else DEFAULT_PYTHON
@@ -82,7 +84,17 @@ def main(argv: list[str] | None = None) -> int:
             "baseline": baseline.version, "candidate": candidate.version, "gate": "fail" if fail else "pass",
             "python_targets": list(targets), "findings": [asdict(item) for item in findings],
         }
-        print(_output(report, opts.format))
+        if opts.quiet:
+            summary = f"{report['distribution']} {report['baseline']} → {report['candidate']}: {report['gate'].upper()}"
+            if not fail:
+                print(_visible(summary))
+            else:
+                blocking = [f for f in report["findings"] if not f["waiver"] and (opts.strict or f["severity"] == "fail")]
+                for f in blocking:
+                    print(_visible(f"{f['severity'].upper()} {f['rule']} {f['subject']}: {f['detail']}"))
+                print(_visible(f"{summary} ({len(blocking)} blocking)"))
+        else:
+            print(_output(report, opts.format))
         return int(fail)
     except ValueError as error:
         report = {"schema_version": SCHEMA_VERSION, "gate": "error", "error": str(error)}

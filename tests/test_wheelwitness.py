@@ -283,3 +283,20 @@ class WheelWitnessTest(unittest.TestCase):
         output = _output(report, "markdown")
         self.assertIn("x&#124;y&#92;u000a&lt;tag&gt;", output)
         self.assertNotIn("<tag>", output)
+
+    def test_output_flag_writes_report_for_all_formats(self):
+        before = self.make("1.0")
+        after = self.make("1.1", requirements=("packaging>=24",))
+        for fmt, ext in (("text", "txt"), ("json", "json"), ("markdown", "md")):
+            out_file = self.root / "reports" / f"report.{ext}"
+            done = self.cli(before, after, "--format", fmt, "--output", str(out_file))
+            self.assertEqual(0, done.returncode)
+            self.assertIn(str(out_file), done.stdout.strip())
+            self.assertEqual(1, len(done.stdout.strip().splitlines()))
+            written = out_file.read_text(encoding="utf-8")
+            if fmt == "json":
+                self.assertEqual("pass", json.loads(written)["gate"])
+            elif fmt == "markdown":
+                self.assertIn("## WheelWitness:", written)
+            else:
+                self.assertIn("Gate: PASS", written)

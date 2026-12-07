@@ -283,3 +283,14 @@ class WheelWitnessTest(unittest.TestCase):
         output = _output(report, "markdown")
         self.assertIn("x&#124;y&#92;u000a&lt;tag&gt;", output)
         self.assertNotIn("<tag>", output)
+
+    def test_version_decrease_only_warns_and_exits_zero(self):
+        before = self.make("2.0")
+        after = self.make("1.0")
+        actual = self.cli(before, after)
+        self.assertEqual(0, actual.returncode)
+        report = json.loads(actual.stdout)
+        self.assertEqual("pass", report["gate"])
+        self.assertEqual(1, len(report["findings"]))
+        self.assertEqual("warn", report["findings"][0]["severity"])
+        self.assertEqual("version-not-increased", report["findings"][0]["rule"])

@@ -1,4 +1,5 @@
 # WheelWitness
+[![CI](https://github.com/miriyaladhanwinn/wheelwitness/actions/workflows/check.yml/badge.svg)](https://github.com/miriyaladhanwinn/wheelwitness/actions/workflows/check.yml) [![Python](https://img.shields.io/badge/python-3.10%2B-blue.svg)](https://www.python.org/downloads/) [![License: MIT](https://img.shields.io/badge/license-MIT-green.svg)](LICENSE)
 
 **Catch release regressions in the Python wheels your users will actually install.** Compare the last published wheel with a candidate wheel in CI. WheelWitness flags dropped Python targets, compatibility tags, CLI or plugin entry points, extras, and typing markers. It never imports, installs, extracts, or runs the compared wheels.
 
@@ -14,7 +15,7 @@ A macOS ARM64 wheel for MLX shipped without eight type-stub files even though it
 
 Source review answers “what changed in Git?” Artifact review answers “what did the build actually ship?” The two are not always the same. An omitted CLI entry point or missing `py.typed` can survive a code review and still disrupt users.
 
-WheelWitness is an offline release gate, not an API-diff browser, dependency resolver, vulnerability scanner, or substitute for installation tests. It takes pre-existing local artifacts so that the exact same inputs can be reviewed and replayed in a restricted CI job. The runtime has one dependency, PyPA's `packaging`, for PEP version, requirement, and wheel-tag parsing.
+WheelWitness is an offline release gate, not an API-diff browser, dependency resolver, vulnerability scanner, or substitute for installation tests. It takes pre-existing local artifacts so that the exact same inputs can be reviewed and replayed in a restricted CI job. The runtime has one dependency, PyPA’s `packaging`, for PEP version, requirement, and wheel-tag parsing.
 
 ## Quick start
 

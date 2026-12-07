@@ -20,12 +20,12 @@ class ActionBridgeTest(unittest.TestCase):
         self.output = self.root / "action output.txt"
         self.summary = self.root / "step summary.md"
 
-    def invoke(self, candidate, expected, strict="false", *, report_only="false", comparison_code=None):
+    def invoke(self, candidate, expected, strict="false", *, report_only="false", comparison_code=None, required_paths=""):
         env = {
             **os.environ,
             "WW_BASELINE": str(self.before), "WW_CANDIDATE": str(candidate),
             "WW_PYTHON_TARGETS": "3.10 3.11", "WW_STRICT": strict, "WW_WAIVERS": "",
-            "WW_REPORT_ONLY": report_only,
+            "WW_REPORT_ONLY": report_only, "WW_REQUIRED_PATHS": required_paths,
             "GITHUB_OUTPUT": str(self.output), "GITHUB_STEP_SUMMARY": str(self.summary),
         }
         done = run([sys.executable, str(WRAPPER)], env=env, capture_output=True, text=True, timeout=10)
@@ -66,3 +66,16 @@ class ActionBridgeTest(unittest.TestCase):
         summary = self.invoke(make_wheel(self.root, "1.1"), 0, report_only="true")
         self.assertIn("Gate: PASS", summary)
         self.assertNotIn("would block", summary)
+
+
+    def test_multiline_required_paths_are_reported_in_pilot_mode(self):
+        summary = self.invoke(make_wheel(self.root, "1.1"), 0, report_only="true",
+                              comparison_code=1, required_paths="demo/Report Template.html\n\ndemo/report.sty\n")
+        self.assertIn("required-path-missing", summary)
+        self.assertIn("demo/Report Template.html", summary)
+        self.assertIn("demo/report.sty", summary)
+
+    def test_invalid_required_path_is_not_suppressed_in_pilot_mode(self):
+        self.assertIn("exact relative installed file path",
+                      self.invoke(make_wheel(self.root, "1.1"), 2, report_only="true",
+                                  required_paths="../outside"))

@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Add opt-in required candidate file checks to the CLI and GitHub Action, including files missing from both releases.
+
 - Add native report-only mode to the GitHub Action: keep policy findings visible without blocking the workflow, but still fail on invalid inputs. Enforcement remains the default.
 
 ## 0.1.2

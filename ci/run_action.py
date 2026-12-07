@@ -23,6 +23,9 @@ def main() -> int:
         args = ["--format", "markdown"]
         for target in environ.get("WW_PYTHON_TARGETS", "").split():
             args.append("--python=" + target)
+        for path in environ.get("WW_REQUIRED_PATHS", "").split("\n"):
+            if path := path.strip():
+                args.append("--require-path=" + path)
         if waivers := environ.get("WW_WAIVERS"):
             args.append("--waivers=" + waivers)
         if strict == "true":

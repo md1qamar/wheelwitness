@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 0.1.3
 
 - Add native report-only mode to the GitHub Action: keep policy findings visible without blocking the workflow, but still fail on invalid inputs. Enforcement remains the default.
 

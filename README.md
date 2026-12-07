@@ -18,6 +18,13 @@ Source review answers “what changed in Git?” Artifact review answers “what
 
 WheelWitness is an offline release gate, not an API-diff browser, dependency resolver, vulnerability scanner, or substitute for installation tests. It takes pre-existing local artifacts so that the exact same inputs can be reviewed and replayed in a restricted CI job. The runtime has one dependency, PyPA’s `packaging`, for PEP version, requirement, and wheel-tag parsing.
 
+## How it differs
+
+- **vs `twine check`:** twine validates that metadata renders on PyPI. WheelWitness compares two built wheels and flags what changed between releases.
+- **vs installing the candidate and running tests:** install tests prove the new wheel works. WheelWitness proves it still ships what the last release shipped.
+- **vs `cibuildwheel` and other build tooling:** builders produce wheels. WheelWitness gates them before publish.
+- **vs API-diff tools (e.g. `griffe`):** those diff source-level APIs. WheelWitness diffs the shipped artifact — tags, entry points, extras, typing markers — without importing any code.
+
 ## Quick start
 
 Use Python 3.10+ and install from a checkout:

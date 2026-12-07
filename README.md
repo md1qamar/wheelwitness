@@ -36,11 +36,34 @@ wheelwitness demo-out/demo-1.0-py3-none-any.whl demo-out/demo-1.1-py3-none-any.w
 
 The demo intentionally exits **1**: the candidate drops a Python target, removes the `demo` CLI entry point, drops an extra, and omits the typing marker. A change in required dependencies is reported for review, not guessed to be breaking.
 
+## Require files even if an older release already omitted them
+
+A diff can’t flag a file missing from both wheels. Name the exact installed files your release must include:
+
+```sh
+wheelwitness dist/old.whl dist/new.whl \
+  --require-path pkg/templates/report.html \
+  --require-path pkg/templates/report.css
+```
+
+In the GitHub Action, supply them as a multiline input:
+
+```yaml
+required-paths: |
+  pkg/templates/report.html
+  pkg/templates/report.css
+```
+
+Use case-sensitive installed paths with forward slashes, not source-tree paths or glob patterns.
+Missing files are policy failures (`required-path-missing`). Report-only mode still reports the failures without blocking; invalid paths still fail the step.
+See the [ThreeWToolkit replay](demo/threewtoolkit-replay.md) for a real-world example.
+
 ## Release policy
 
 | Finding | Default outcome |
 |---|---|
 | Dropped wheel tag, sampled Python target, entry point, extra, typing marker, or type stub | Fail |
+| Opt-in required file missing from the candidate | Fail |
 | Changed Python specifier, entry destination, requirement expression, removed installed path, or generated asset filename rotation | Warn |
 | Unchanged or decreasing version | Warn |
 | Invalid wheel, different distribution, or no overlapping wheel tag | Error |

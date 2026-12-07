@@ -65,12 +65,15 @@ def main(argv: list[str] | None = None) -> int:
     arg.add_argument("--strict", action="store_true", help="fail on unauthorised warnings as well as hard breaks")
     arg.add_argument("--show-asset-paths", action="store_true",
                      help="show individual removed asset paths instead of grouping matched filename rotations")
+    arg.add_argument("--require-path", action="append", default=[],
+                     help="require an exact installed file path in the candidate; repeatable")
     opts = arg.parse_args(argv)
     try:
         targets = tuple(dict.fromkeys(parse_python(t) for t in opts.python)) if opts.python else DEFAULT_PYTHON
         baseline = read_wheel(opts.baseline)
         candidate = read_wheel(opts.candidate)
-        findings = compare(baseline, candidate, targets, group_assets=not opts.show_asset_paths)
+        findings = compare(baseline, candidate, targets, group_assets=not opts.show_asset_paths,
+                           required_paths=tuple(opts.require_path))
         if opts.waivers:
             findings = apply_waivers(findings, load_waivers(opts.waivers), opts.as_of or datetime.now(timezone.utc).date())
         fail = any(not item.waiver and (opts.strict or item.severity == "fail") for item in findings)

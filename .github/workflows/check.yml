@@ -72,3 +72,21 @@ jobs:
           test "$PILOT_RESULT" = success
           test "$INVALID_EXIT" = 2
           test "$INVALID_RESULT" = failure
+
+      - id: required-files
+        uses: ./
+        with:
+          baseline: .test-wheels/demo-1.0-py3-none-any.whl
+          candidate: .test-wheels/demo-1.1-py3-none-any.whl
+          report-only: "true"
+          required-paths: |
+            demo/templates/report.html
+            demo/templates/report.sty
+      - name: Verify the composite checks files absent from both wheels
+        shell: bash
+        env:
+          REQUIRED_EXIT: ${{ steps.required-files.outputs.exit-code }}
+          REQUIRED_RESULT: ${{ steps.required-files.outcome }}
+        run: |
+          test "$REQUIRED_EXIT" = 1
+          test "$REQUIRED_RESULT" = success

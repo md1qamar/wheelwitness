@@ -15,6 +15,10 @@ inputs:
     description: Optional path to an exact-match JSON waiver file.
     required: false
     default: ""
+  required-paths:
+    description: Optional exact installed file paths required in the candidate, one per line.
+    required: false
+    default: ""
   strict:
     description: Whether warnings also fail the gate; true or false.
     required: false
@@ -43,6 +47,7 @@ runs:
         WW_BASELINE: ${{ inputs.baseline }}
         WW_CANDIDATE: ${{ inputs.candidate }}
         WW_PYTHON_TARGETS: ${{ inputs.python-targets }}
+        WW_REQUIRED_PATHS: ${{ inputs.required-paths }}
         WW_WAIVERS: ${{ inputs.waivers }}
         WW_REPORT_ONLY: ${{ inputs.report-only }}
         WW_STRICT: ${{ inputs.strict }}

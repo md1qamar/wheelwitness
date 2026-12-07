@@ -29,6 +29,31 @@ class WheelWitnessTest(unittest.TestCase):
     def test_unchanged(self):
         self.assertEqual(compare(*self.pair()), [])
 
+    def test_checks_required_paths_even_if_never_shipped(self):
+        before, after = self.pair()
+        paths = ("demo/report.html", "demo/latex/report.sty", "demo/report.html")
+        self.assertEqual([], compare(before, after))
+        self.assertEqual(
+            [("fail", "required-path-missing", path) for path in sorted(set(paths))],
+            [(f.severity, f.rule, f.subject) for f in compare(before, after, required_paths=paths)],
+        )
+
+    def test_required_path_uses_exact_installed_name(self):
+        path = "demo/Report Template.html"
+        before, after = self.pair(second={"files": {"demo-1.1.data/purelib/" + path: "", "demo/__init__.py": ""}})
+        self.assertEqual([], compare(before, after, required_paths=(path,)))
+        self.assertEqual("required-path-missing", compare(before, after, required_paths=(path.lower(),))[0].rule)
+
+    def test_required_paths_are_relative_files(self):
+        for path in ("", "/absolute", "demo/../x", "demo//x", "demo/", "demo\\x", "C:/x"):
+            with self.subTest(path=path), self.assertRaisesRegex(WheelError, "exact relative"):
+                compare(*self.pair(), required_paths=(path,))
+
+    def test_required_path_upgrades_a_generic_removal_to_one_failure(self):
+        path = "demo/required.json"
+        result = compare(*self.pair({"files": {"demo/__init__.py": "", path: ""}}), required_paths=(path,))
+        self.assertEqual([("required-path-missing", path)], [(f.rule, f.subject) for f in result])
+
     def test_requires_python_target_loss(self):
         results = compare(*self.pair(second={"python": ">=3.11"}), ("3.10.13", "3.11.0"))
         self.assertIn(("python-target-dropped", "3.10.13", "fail"), {(r.rule,r.subject,r.severity) for r in results})
